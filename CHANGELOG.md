@@ -1,7 +1,7 @@
 # Changelog
 
 ## main
-- fix: `fake()` puts the faked repository into the container, as `Http::fake()` does. The fake used to live only in the facade's cache, so once `Facade::clearResolvedInstances()` ran, as Pest's browser plugin does between requests, the facade resolved a new repository without the fake and sent real requests
+- fix: `fake()` and `preventStrayRequests()` put the repository into the container, as `Http::fake()` does, so they survive `Facade::clearResolvedInstances()`, which Pest's browser plugin runs between requests. Before, the facade then resolved a new repository without the fake or the guard and sent real requests. A repository resolved from the container or injected after `fake()` is now the fake as well
 - feat: `UserRepository::list()` reads the ready-made user list (action `get`, resource type `users`): `id`, `username`, `firstname`, `lastname`, `email`, `meetingurl`, `appointmentColor`, `code` and `online` of the users that can be picked in enterprise, without a `select()`. `group($groupId)` limits the list to one group, `onlyOwn()` to the user the credentials belong to. `UserRepository::query()` keeps reading the user records (action `read`, resource type `user`)
 - docs: `UserRepository::query()` and `SettingRepository::users()` need a `select()`. Without one onOffice returns no records, so `get()` is empty and `first()` and `find()` are `null`
 - perf: `uploadInBlocks()` sends 1 MiB of base64 per request by default instead of 20 KiB. A 2 MB picture takes 3 requests instead of 131, about 1 s instead of 8 s against the live API, and fewer requests leave fewer chances for a block to go missing. onOffice accepted a 30 MB file in a single request

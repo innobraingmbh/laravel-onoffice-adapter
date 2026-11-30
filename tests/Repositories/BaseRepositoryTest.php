@@ -12,6 +12,7 @@ use Innobrain\OnOfficeAdapter\Enums\OnOfficeAction;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeError;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceType;
 use Innobrain\OnOfficeAdapter\Exceptions\OnOfficeException;
+use Innobrain\OnOfficeAdapter\Exceptions\StrayRequestException;
 use Innobrain\OnOfficeAdapter\Facades\ActionRepository;
 use Innobrain\OnOfficeAdapter\Facades\ActivityRepository;
 use Innobrain\OnOfficeAdapter\Facades\AddressRepository;
@@ -42,6 +43,15 @@ use Symfony\Component\VarDumper\VarDumper;
 use function Pest\Laravel\mock;
 
 describe('stray requests', function () {
+    it('keeps preventing stray requests after the resolved facades were cleared', function () {
+        Http::preventStrayRequests();
+        EstateRepository::preventStrayRequests();
+
+        Facade::clearResolvedInstances();
+
+        EstateRepository::query()->get();
+    })->throws(StrayRequestException::class);
+
     it('will set the preventStrayRequests property when calling preventStrayRequests default', function () {
         $builder = new BaseRepository;
 
