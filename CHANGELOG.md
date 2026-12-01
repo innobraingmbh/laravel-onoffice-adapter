@@ -1,6 +1,7 @@
 # Changelog
 
 ## main
+- fix: `AppointmentRepository::files($appointmentId)->get()` reads in pages of 100. onOffice accepts no larger `listlimit` for the files of an appointment and answered the default page size of 500 with `Invalid value for parameter "listlimit"`. `pageSize()` is capped at 100 on this builder
 - fix: `fake()` and `preventStrayRequests()` put the repository into the container, as `Http::fake()` does, so they survive `Facade::clearResolvedInstances()`, which Pest's browser plugin runs between requests. Before, the facade then resolved a new repository without the fake or the guard and sent real requests. A repository resolved from the container or injected after `fake()` is now the fake as well
 - feat: `UserRepository::list()` reads the ready-made user list (action `get`, resource type `users`): `id`, `username`, `firstname`, `lastname`, `email`, `meetingurl`, `appointmentColor`, `code` and `online` of the users that can be picked in enterprise, without a `select()`. `group($groupId)` limits the list to one group, `onlyOwn()` to the user the credentials belong to. `UserRepository::query()` keeps reading the user records (action `read`, resource type `user`)
 - docs: `UserRepository::query()` and `SettingRepository::users()` need a `select()`. Without one onOffice returns no records, so `get()` is empty and `first()` and `find()` are `null`

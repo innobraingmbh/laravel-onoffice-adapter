@@ -193,6 +193,8 @@ AppointmentRepository::query()
 $files = AppointmentRepository::files(42)->get();
 ```
 
+onOffice accepts a page size of at most 100 for the files of an appointment, so `pageSize()` is capped at 100 here.
+
 ## Appointment Conflicts
 
 Check for scheduling conflicts:
