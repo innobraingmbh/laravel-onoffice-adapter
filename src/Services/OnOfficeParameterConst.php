@@ -86,4 +86,6 @@ trait OnOfficeParameterConst
     public const LIMIT = 'limit';
 
     public const OFFSET = 'offset';
+
+    public const ESTATEDATA = 'estatedata';
 }
