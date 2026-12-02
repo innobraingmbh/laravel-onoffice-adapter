@@ -1,6 +1,7 @@
 # Changelog
 
 ## main
+- docs: the parameters onOffice added to appointments in 2026 (`mailMessageId`, `recipients`, `confirmedOnly`, `writeProtection`, `useSpecificErrorCodes`, and the sender of `sendConfirmation()`), and selecting and filtering `normalizedPhoneNumbers` on addresses
 - feat: `LogBuilder::withChangedFields()` adds the names of the changed fields to each log entry as `fields` (parameter `readChangedValues`, onOffice API release of December 2026), e.g. `LogRepository::query()->withModule('estate')->withChangedFields()->get()`
 - docs: what `EstateRepository::files()->modify()` can change, and how onOffice treats the `Titelbild`, link types and `documentAttribute`
 - docs: the onOffice API release of November 2026 needs no change to the package. `UserRepository::query()` selects and filters the new `type` (`user`, `apiuser`, `template`) and `online` fields, e.g. `->whereIn('type', ['user', 'apiuser'])`, and the estate `create()` and `modify()` write `multiParkingLot` and `parkingLotTypePriority`. The user list now includes locked users, with their status in `online`

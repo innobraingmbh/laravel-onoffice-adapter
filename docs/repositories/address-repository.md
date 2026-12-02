@@ -39,6 +39,23 @@ $addresses = AddressRepository::query()
     ->get();
 ```
 
+### Phone Numbers
+
+`normalizedPhoneNumbers` holds every phone number of an address in one notation, so a number is found however it was typed in:
+
+```php
+$addresses = AddressRepository::query()
+    ->select(['Vorname', 'Name', 'normalizedPhoneNumbers'])
+    ->whereLike('normalizedPhoneNumbers', '%7834865943%')
+    ->get();
+```
+
+```php
+['id' => 2155, 'type' => 'address', 'elements' => ['id' => 2155, 'Vorname' => 'Test', 'Name' => 'Plus', 'normalizedPhoneNumbers' => ['00497834865943']]]
+```
+
+A number stored as `+497834865943` reads as `00497834865943`. An address without a phone number has an empty array. The filter takes `=`, `!=`, `like`, `not like`, `in` and `not in`.
+
 ## Search & Sort
 
 ```php
