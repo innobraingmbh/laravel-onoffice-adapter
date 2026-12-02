@@ -6,6 +6,7 @@ namespace Innobrain\OnOfficeAdapter\Facades;
 
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeResponse;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeResponsePage;
+use Innobrain\OnOfficeAdapter\Query\AddressMatchBuilder;
 use Innobrain\OnOfficeAdapter\Query\EstateBuilder;
 use Innobrain\OnOfficeAdapter\Query\EstateFileBuilder;
 use Innobrain\OnOfficeAdapter\Query\EstateLanguageBuilder;
@@ -19,6 +20,7 @@ use Innobrain\OnOfficeAdapter\Repositories\EstateRepository as RootRepository;
  * @method static EstateFileBuilder files(int $estateId)
  * @method static EstatePictureBuilder pictures(int|array<int, int> $estateId)
  * @method static EstateLanguageBuilder languages(int $estateId)
+ * @method static AddressMatchBuilder matchingAddresses(array<string, mixed> $estateData)
  */
 class EstateRepository extends BaseRepository
 {

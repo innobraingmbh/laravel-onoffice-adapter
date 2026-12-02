@@ -195,6 +195,37 @@ $results = Query::batch([
 
 To read the translated field contents of a specific variant, query the estate with the `estatelanguage` parameter (see [Custom Parameters](#custom-parameters) below).
 
+## Matching Addresses
+
+Find the addresses whose search criteria match the data of an estate, as the tenant and buyer finder (Immomatching) in enterprise does. The resource type is `qualifiedsuitors`.
+
+```php
+$addresses = EstateRepository::matchingAddresses(['vermarktungsart' => 'kauf', 'objektart' => 'haus', 'plz' => '52074'])->get();
+$address = EstateRepository::matchingAddresses(['vermarktungsart' => 'kauf'])->first();
+```
+
+The keys are estate field names. The estate does not have to exist, so a listing can be matched before it is saved. Each record's `id` is the address id. `percentage` is the hit rate of the address's best matching search criteria, `searchcriteria` is the id of that search criteria and `deviated` lists the fields that deviate from it.
+
+```php
+[
+    ['id' => 191, 'type' => '', 'elements' => ['percentage' => 100, 'deviated' => [[]], 'searchcriteria' => 521]],
+    ['id' => 205, 'type' => '', 'elements' => ['percentage' => 50, 'deviated' => [['strasse' => 0]], 'searchcriteria' => 517]],
+]
+```
+
+`get()` reads all matching addresses in a single request. The endpoint ignores limits and offsets, so there is no pagination and no `each()`. To match the addresses of many estates in one API call, batch the builders with [`Query::batch()`](./query-repository.md):
+
+```php
+use Innobrain\OnOfficeAdapter\Facades\Query;
+
+$results = Query::batch([
+    EstateRepository::matchingAddresses(['vermarktungsart' => 'kauf']),
+    EstateRepository::matchingAddresses(['vermarktungsart' => 'miete']),
+])->once();
+```
+
+To read the search criteria themselves instead of the addresses, use [`SearchCriteriaRepository::matching()`](./search-criteria-repository.md#matching).
+
 ## Custom Parameters
 
 ```php
