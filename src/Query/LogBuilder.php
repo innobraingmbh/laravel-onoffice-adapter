@@ -120,4 +120,9 @@ class LogBuilder extends Builder
 
         return $this;
     }
+
+    public function withChangedFields(): static
+    {
+        return $this->parameter('readChangedValues', true);
+    }
 }
