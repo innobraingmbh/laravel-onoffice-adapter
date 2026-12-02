@@ -103,4 +103,17 @@ describe('read request shape', function () {
         LogRepository::assertSent(fn (OnOfficeRequest $request) => ($request->parameters[OnOfficeService::USER] ?? null) === 42);
         LogRepository::assertSent(fn (OnOfficeRequest $request) => ! array_key_exists(OnOfficeService::USER, $request->parameters));
     });
+
+    test('withChangedFields asks for the names of the changed fields', function () {
+        LogRepository::fake([
+            LogRepository::response(),
+            LogRepository::response(),
+        ]);
+
+        LogRepository::query()->withChangedFields()->get();
+        LogRepository::query()->get();
+
+        LogRepository::assertSent(fn (OnOfficeRequest $request) => ($request->parameters['readChangedValues'] ?? null) === true);
+        LogRepository::assertSent(fn (OnOfficeRequest $request) => ! array_key_exists('readChangedValues', $request->parameters));
+    });
 });

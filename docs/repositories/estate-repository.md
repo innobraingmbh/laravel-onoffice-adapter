@@ -84,6 +84,30 @@ EstateRepository::query()
     ->modify(100);
 ```
 
+### Parking Lots
+
+`multiParkingLot` writes the count, price and marketing type per parking lot type, on create and on modify. `parkingLotTypePriority` sets the type transmitted to ImmobilienScout24.
+
+```php
+EstateRepository::query()
+    ->addModify([
+        'multiParkingLot' => [
+            'garage' => ['Count' => 1, 'Price' => 25000, 'MarketingType' => 'buy'],
+            'undergroundGarage' => ['Count' => 2, 'Price' => 120, 'MarketingType' => 'rent'],
+        ],
+        'parkingLotTypePriority' => 'garage',
+    ])
+    ->modify(100);
+```
+
+The types are `carport`, `duplex`, `parkingSpace`, `garage`, `multiStoryGarage`, `undergroundGarage` and `otherParkingLot`. `MarketingType` is `buy`, `rent` or `null`, and every type you pass needs all three of `Count`, `Price` and `MarketingType`.
+
+A modify replaces the types you pass and leaves the others as they are. To clear a type, pass `['Count' => 0, 'Price' => 0, 'MarketingType' => null]`.
+
+Selecting `multiParkingLot` reads all seven types back, with every value as a string: `['Count' => '2', 'Price' => '120.50', 'MarketingType' => 'rent']`. A cleared type reads as `'0'`, `'0.00'` and `''`.
+
+`parkingLotTypePriority` takes one of the types or `gesamt`, an empty string resets it. It is write-only: selecting it fails with "Unknown field: parkingLotTypePriority".
+
 ::: warning
 `status` cannot be written: an integer is rejected as a type error, a string returns success without being applied, and on create it is silently ignored. Write `status2` instead (`status2obj_aktiv`, `status2obj_archiviert`). It cascades into `status`.
 :::
@@ -104,6 +128,20 @@ EstateRepository::files(100)
 
 EstateRepository::files(100)->delete(12);
 ```
+
+`modify()` changes `title`, `freetext`, `Art` and `documentAttribute`:
+
+```php
+EstateRepository::files(100)
+    ->addModify(['title' => 'Living room', 'freetext' => 'South side'])
+    ->modify(12);
+```
+
+- An estate has one `Titelbild`. Making another file the `Titelbild` turns the previous one into a `Foto`.
+- `Art` cannot change between a link type (`Link`, `Film-Link`, `Ogulo-Link`, `Objekt-Link`) and a file type. onOffice rejects it, like an unknown `Art`, with "Invalid file type".
+- `documentAttribute` takes the key of a document attribute configured in enterprise. Any other value fails with "Invalid singleselect key".
+
+Uploading, modifying and deleting a file each update the estate's `geaendert_am`.
 
 ## Estate Pictures
 

@@ -46,7 +46,26 @@ $users = UserRepository::query()
     ->get();
 ```
 
-The records include every account: deactivated and locked users and API users too. Select `online` to tell them apart.
+The records include every account: deactivated and locked users, API users and user templates too. `type` and `online` tell them apart, and both can be selected and filtered:
+
+```php
+$users = UserRepository::query()
+    ->select(['Vorname', 'Nachname', 'type', 'online'])
+    ->whereIn('type', ['user', 'apiuser'])
+    ->whereNotIn('online', ['permanent deaktiviert', 'gesperrt Benutzerverwaltung'])
+    ->get();
+```
+
+| Field | Values |
+|---|---|
+| `type` | `user`, `apiuser`, `template` (a user template, not a real user) |
+| `online` | `online`, `offline`, `gesperrt Falscheingabe Passwort`, `gesperrt Benutzerverwaltung`, `gesperrt Mandantenverwaltung`, `permanent deaktiviert` |
+
+`offline` means active but not logged in, so API users and user templates are `offline` as well. onOffice returns the `online` values in the language of the API user.
+
+::: warning
+The `type` next to the record's `id` is `user` for every record, templates and API users included. The user type is the `type` field you `select()`, inside `elements`.
+:::
 
 ### Chunked Processing
 
@@ -74,7 +93,12 @@ $user = UserRepository::list()->first();
 ]
 ```
 
-onOffice documents the list as "all users". Against a live tenant it held the users that can be picked in enterprise: deactivated and locked users and API users were missing, although the user records include them.
+onOffice documents the list as "all users". Against a live tenant it held the active and the locked users: permanently deactivated users, API users and user templates were missing, although the user records include them. `online` carries the same values as in the user records, so the locked users can be filtered out of the collection:
+
+```php
+$users = UserRepository::list()->get()
+    ->whereIn('elements.online', ['online', 'offline']);
+```
 
 ### Filtering
 
