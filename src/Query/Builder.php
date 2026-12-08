@@ -614,7 +614,7 @@ class Builder implements BuilderInterface
 
     public function where(string $column, mixed $operator, mixed $value = null): static
     {
-        if (is_null($value)) {
+        if (func_num_args() === 2) {
             $value = $operator;
             $operator = '=';
         }
