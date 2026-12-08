@@ -1,6 +1,7 @@
 # Changelog
 
 ## main
+- fix: `where($column, $operator, null)` keeps its operator. A `null` value made the builder read the call as the two-argument form, so `where('Name', '!=', null)` filtered for `Name = '!='`
 - feat: `EstateRepository::matchingAddresses($estateData)` finds the addresses whose search criteria match the data of an estate, as the tenant and buyer finder (Immomatching) does (action `get`, resource type `qualifiedsuitors`), e.g. `EstateRepository::matchingAddresses(['vermarktungsart' => 'kauf', 'plz' => '52074'])->get()`. Each record holds the address id, the `percentage` of its best matching search criteria, the id of that `searchcriteria` and the `deviated` fields. The endpoint ignores limits and offsets, so the addresses are read with a single request
 - docs: the parameters onOffice added to appointments in 2026 (`mailMessageId`, `recipients`, `confirmedOnly`, `writeProtection`, `useSpecificErrorCodes`, and the sender of `sendConfirmation()`), and selecting and filtering `normalizedPhoneNumbers` on addresses
 - feat: `LogBuilder::withChangedFields()` adds the names of the changed fields to each log entry as `fields` (parameter `readChangedValues`, onOffice API release of December 2026), e.g. `LogRepository::query()->withModule('estate')->withChangedFields()->get()`
