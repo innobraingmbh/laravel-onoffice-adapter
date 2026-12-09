@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace Innobrain\OnOfficeAdapter\Query;
 
-use Illuminate\Support\Collection;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeRequest;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeAction;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceType;
-use Innobrain\OnOfficeAdapter\Exceptions\OnOfficeException;
 use Innobrain\OnOfficeAdapter\Query\Concerns\NonFilterable;
 use Innobrain\OnOfficeAdapter\Query\Concerns\NonOrderable;
 use Innobrain\OnOfficeAdapter\Query\Concerns\NonSelectable;
-use Innobrain\OnOfficeAdapter\Services\OnOfficeResponsePath;
+use Innobrain\OnOfficeAdapter\Query\Concerns\ReadsInSingleRequest;
 use Innobrain\OnOfficeAdapter\Services\OnOfficeService;
 use Override;
-use Throwable;
 
 /**
  * An estate has a handful of language variants at most, so this endpoint is read
@@ -28,31 +25,12 @@ class EstateLanguageBuilder extends Builder
     use NonFilterable;
     use NonOrderable;
     use NonSelectable;
+    use ReadsInSingleRequest;
 
     public function __construct(
         public int $estateId,
     ) {
         parent::__construct();
-    }
-
-    /**
-     * @throws OnOfficeException
-     */
-    public function get(): Collection
-    {
-        /** @var array<int, array<string, mixed>> $records */
-        $records = $this->requestApi($this->toRequest())
-            ->json(OnOfficeResponsePath::RECORDS, []);
-
-        return collect($records);
-    }
-
-    /**
-     * @throws Throwable<OnOfficeException>
-     */
-    public function first(): ?array
-    {
-        return $this->requestFirstRecord($this->toRequest());
     }
 
     /**
