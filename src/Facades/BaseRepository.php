@@ -27,7 +27,7 @@ class BaseRepository extends Facade
     public static function fake(OnOfficeResponsePage|OnOfficeResponse|array|null $stubCallables): RootRepository
     {
         return tap(static::getFacadeRoot(), static function (RootRepository $fake) use ($stubCallables) {
-            $fake->fake($stubCallables);
+            static::swap($fake->fake($stubCallables));
         });
     }
 
@@ -87,7 +87,9 @@ class BaseRepository extends Facade
 
     public static function preventStrayRequests(bool $value = true): RootRepository
     {
-        return static::getFacadeRoot()->preventStrayRequests($value);
+        return tap(static::getFacadeRoot(), static function (RootRepository $repository) use ($value) {
+            static::swap($repository->preventStrayRequests($value));
+        });
     }
 
     public static function record(bool $recording = true): RootRepository

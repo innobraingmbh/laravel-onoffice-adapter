@@ -84,6 +84,30 @@ EstateRepository::query()
     ->modify(100);
 ```
 
+### Parking Lots
+
+`multiParkingLot` writes the count, price and marketing type per parking lot type, on create and on modify. `parkingLotTypePriority` sets the type transmitted to ImmobilienScout24.
+
+```php
+EstateRepository::query()
+    ->addModify([
+        'multiParkingLot' => [
+            'garage' => ['Count' => 1, 'Price' => 25000, 'MarketingType' => 'buy'],
+            'undergroundGarage' => ['Count' => 2, 'Price' => 120, 'MarketingType' => 'rent'],
+        ],
+        'parkingLotTypePriority' => 'garage',
+    ])
+    ->modify(100);
+```
+
+The types are `carport`, `duplex`, `parkingSpace`, `garage`, `multiStoryGarage`, `undergroundGarage` and `otherParkingLot`. `MarketingType` is `buy`, `rent` or `null`, and every type you pass needs all three of `Count`, `Price` and `MarketingType`.
+
+A modify replaces the types you pass and leaves the others as they are. To clear a type, pass `['Count' => 0, 'Price' => 0, 'MarketingType' => null]`.
+
+Selecting `multiParkingLot` reads all seven types back, with every value as a string: `['Count' => '2', 'Price' => '120.50', 'MarketingType' => 'rent']`. A cleared type reads as `'0'`, `'0.00'` and `''`.
+
+`parkingLotTypePriority` takes one of the types or `gesamt`, an empty string resets it. It is write-only: selecting it fails with "Unknown field: parkingLotTypePriority".
+
 ::: warning
 `status` cannot be written: an integer is rejected as a type error, a string returns success without being applied, and on create it is silently ignored. Write `status2` instead (`status2obj_aktiv`, `status2obj_archiviert`). It cascades into `status`.
 :::
@@ -104,6 +128,32 @@ EstateRepository::files(100)
 
 EstateRepository::files(100)->delete(12);
 ```
+
+`modify()` changes `title`, `freetext`, `Art` and `documentAttribute`:
+
+```php
+EstateRepository::files(100)
+    ->addModify(['title' => 'Living room', 'freetext' => 'South side'])
+    ->modify(12);
+```
+
+- An estate has one `Titelbild`. Making another file the `Titelbild` turns the previous one into a `Foto`.
+- `Art` cannot change between a link type (`Link`, `Film-Link`, `Ogulo-Link`, `Objekt-Link`) and a file type. onOffice rejects it, like an unknown `Art`, with "Invalid file type".
+- `documentAttribute` takes the key of a document attribute configured in enterprise. Any other value fails with "Invalid singleselect key".
+
+Uploading, modifying and deleting a file each update the estate's `geaendert_am`.
+
+`stream()` reads one file without holding it in memory. Its `elements` hold everything onOffice sends before the content (`type`, `filename`, `originalname`, `fileSize`, `ispublishedonhomepage`, …), and `chunks()` yields the decoded content while it is downloaded, so a response can start before the file has arrived:
+
+```php
+$file = EstateRepository::files(100)
+    ->parameters(['showispublishedonhomepage' => true])
+    ->stream(12);
+
+return response()->stream($file->chunks(...), 200, ['Content-Type' => 'application/pdf']);
+```
+
+A missing file throws `OnOfficeException` with `File_Not_Found`, as `find()` does. The content can be read once, and an error in it (cut off or not base64) throws while `chunks()` is read. A query with after-sending callbacks, such as `checkUserRecordsRight()`, throws a `LogicException`, because they would read the whole response.
 
 ## Estate Pictures
 
@@ -156,6 +206,37 @@ $results = Query::batch([
 ```
 
 To read the translated field contents of a specific variant, query the estate with the `estatelanguage` parameter (see [Custom Parameters](#custom-parameters) below).
+
+## Matching Addresses
+
+Find the addresses whose search criteria match the data of an estate, as the tenant and buyer finder (Immomatching) in enterprise does. The resource type is `qualifiedsuitors`.
+
+```php
+$addresses = EstateRepository::matchingAddresses(['vermarktungsart' => 'kauf', 'objektart' => 'haus', 'plz' => '52074'])->get();
+$address = EstateRepository::matchingAddresses(['vermarktungsart' => 'kauf'])->first();
+```
+
+The keys are estate field names. The estate does not have to exist, so a listing can be matched before it is saved. Each record's `id` is the address id. `percentage` is the hit rate of the address's best matching search criteria, `searchcriteria` is the id of that search criteria and `deviated` lists the fields that deviate from it.
+
+```php
+[
+    ['id' => 191, 'type' => '', 'elements' => ['percentage' => 100, 'deviated' => [[]], 'searchcriteria' => 521]],
+    ['id' => 205, 'type' => '', 'elements' => ['percentage' => 50, 'deviated' => [['strasse' => 0]], 'searchcriteria' => 517]],
+]
+```
+
+`get()` reads all matching addresses in a single request. The endpoint ignores limits and offsets, so there is no pagination and no `each()`. To match the addresses of many estates in one API call, batch the builders with [`Query::batch()`](./query-repository.md):
+
+```php
+use Innobrain\OnOfficeAdapter\Facades\Query;
+
+$results = Query::batch([
+    EstateRepository::matchingAddresses(['vermarktungsart' => 'kauf']),
+    EstateRepository::matchingAddresses(['vermarktungsart' => 'miete']),
+])->once();
+```
+
+To read the search criteria themselves instead of the addresses, use [`SearchCriteriaRepository::matching()`](./search-criteria-repository.md#matching).
 
 ## Custom Parameters
 

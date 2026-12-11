@@ -85,11 +85,7 @@ class AppointmentBuilder extends Builder
 
     protected function buildReadRequest(): OnOfficeRequest
     {
-        if ($this->startDate === null || $this->endDate === null) {
-            throw new OnOfficeException(
-                'Reading the appointment list requires a date range. Call dateRange($startDate, $endDate) before get()/first()/each(), or use find($id) to read a single appointment.',
-            );
-        }
+        throw_if($this->startDate === null || $this->endDate === null, OnOfficeException::class, 'Reading the appointment list requires a date range. Call dateRange($startDate, $endDate) before get()/first()/each(), or use find($id) to read a single appointment.');
 
         return new OnOfficeRequest(
             OnOfficeAction::Get,

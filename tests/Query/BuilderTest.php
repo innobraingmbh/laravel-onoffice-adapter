@@ -262,6 +262,18 @@ describe('where', function () {
             ],
         ]);
     });
+
+    it('should keep the operator when the value is null', function () {
+        $builder = new Builder;
+
+        $builder->where('Name', '!=', null);
+
+        expect($builder->filters)->toBe([
+            'Name' => [
+                ['!=', null],
+            ],
+        ]);
+    });
 });
 
 describe('whereNot', function () {

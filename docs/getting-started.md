@@ -4,7 +4,7 @@ A query builder for the onOffice API with an Eloquent-style interface.
 
 ## Installation
 
-Requires PHP 8.2+ and Laravel 11, 12, or 13.
+Requires PHP 8.3+ and Laravel 12 or 13.
 
 ```bash
 composer require innobrain/laravel-onoffice-adapter

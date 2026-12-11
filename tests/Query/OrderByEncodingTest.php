@@ -25,10 +25,8 @@ describe('orderBy sortby encoding', function () {
 
         EstateRepository::query()->orderByDesc('kaufpreis')->get();
 
-        EstateRepository::assertSent(function (OnOfficeRequest $request) {
-            return $request->parameters['sortby'] === ['kaufpreis' => 'DESC']
-                && ! array_key_exists('sortorder', $request->parameters);
-        });
+        EstateRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['sortby'] === ['kaufpreis' => 'DESC']
+            && ! array_key_exists('sortorder', $request->parameters));
     });
 
     it('sends the direction as a sortby map for activity reads', function () {
@@ -38,10 +36,8 @@ describe('orderBy sortby encoding', function () {
 
         ActivityRepository::query()->orderByDesc('Datum')->get();
 
-        ActivityRepository::assertSent(function (OnOfficeRequest $request) {
-            return $request->parameters['sortby'] === ['Datum' => 'DESC']
-                && ! array_key_exists('sortorder', $request->parameters);
-        });
+        ActivityRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['sortby'] === ['Datum' => 'DESC']
+            && ! array_key_exists('sortorder', $request->parameters));
     });
 
     it('sends the direction as a sortby map for user reads', function () {
@@ -51,10 +47,8 @@ describe('orderBy sortby encoding', function () {
 
         UserRepository::query()->orderByDesc('Name')->get();
 
-        UserRepository::assertSent(function (OnOfficeRequest $request) {
-            return $request->parameters['sortby'] === ['Name' => 'DESC']
-                && ! array_key_exists('sortorder', $request->parameters);
-        });
+        UserRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['sortby'] === ['Name' => 'DESC']
+            && ! array_key_exists('sortorder', $request->parameters));
     });
 
     it('sends the column and direction separately for address reads', function () {
@@ -64,10 +58,8 @@ describe('orderBy sortby encoding', function () {
 
         AddressRepository::query()->orderByDesc('KdNr')->get();
 
-        AddressRepository::assertSent(function (OnOfficeRequest $request) {
-            return $request->parameters['sortby'] === 'KdNr'
-                && $request->parameters['sortorder'] === 'DESC';
-        });
+        AddressRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['sortby'] === 'KdNr'
+            && $request->parameters['sortorder'] === 'DESC');
     });
 
     it('sends the column and direction separately for estate search', function () {
@@ -77,10 +69,8 @@ describe('orderBy sortby encoding', function () {
 
         EstateRepository::query()->setInput('foo')->orderByDesc('kaufpreis')->search();
 
-        EstateRepository::assertSent(function (OnOfficeRequest $request) {
-            return $request->parameters['sortby'] === 'kaufpreis'
-                && $request->parameters['sortorder'] === 'DESC';
-        });
+        EstateRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['sortby'] === 'kaufpreis'
+            && $request->parameters['sortorder'] === 'DESC');
     });
 
     it('sends the column and direction separately for address search', function () {
@@ -90,10 +80,8 @@ describe('orderBy sortby encoding', function () {
 
         AddressRepository::query()->setInput('foo')->orderByDesc('KdNr')->search();
 
-        AddressRepository::assertSent(function (OnOfficeRequest $request) {
-            return $request->parameters['sortby'] === 'KdNr'
-                && $request->parameters['sortorder'] === 'DESC';
-        });
+        AddressRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['sortby'] === 'KdNr'
+            && $request->parameters['sortorder'] === 'DESC');
     });
 
     it('sends null sort parameters for an unordered address read', function () {
@@ -103,10 +91,8 @@ describe('orderBy sortby encoding', function () {
 
         AddressRepository::query()->get();
 
-        AddressRepository::assertSent(function (OnOfficeRequest $request) {
-            return $request->parameters['sortby'] === null
-                && $request->parameters['sortorder'] === null;
-        });
+        AddressRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['sortby'] === null
+            && $request->parameters['sortorder'] === null);
     });
 
     it('preserves every column when ordering by more than one', function () {
@@ -119,11 +105,9 @@ describe('orderBy sortby encoding', function () {
             ->orderBy('ort')
             ->get();
 
-        EstateRepository::assertSent(function (OnOfficeRequest $request) {
-            return $request->parameters['sortby'] === [
-                'kaufpreis' => 'DESC',
-                'ort' => 'ASC',
-            ];
-        });
+        EstateRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['sortby'] === [
+            'kaufpreis' => 'DESC',
+            'ort' => 'ASC',
+        ]);
     });
 });

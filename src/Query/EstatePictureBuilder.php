@@ -15,7 +15,7 @@ use Innobrain\OnOfficeAdapter\Services\OnOfficeService;
 
 class EstatePictureBuilder extends Builder
 {
-    private const DEFAULT_CATEGORIES = [
+    private const array DEFAULT_CATEGORIES = [
         'Titelbild',
         'Foto',
         'Foto_gross',
@@ -116,7 +116,6 @@ class EstatePictureBuilder extends Builder
 
     /**
      * @param  string  $language  ISO 639-1 language code
-     * @return $this
      */
     public function language(string $language): self
     {

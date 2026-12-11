@@ -14,6 +14,7 @@ $logs = LogRepository::query()
     ->withModule('estate')
     ->withAction('create')
     ->withUserId(5)
+    ->withChangedFields()
     ->get();
 
 $count = LogRepository::query()->withModule('estate')->limit(0)->count();
@@ -41,3 +42,22 @@ Each record has the shape `{id, type, elements}`:
 | `elements.dateTime` | When the action occurred |
 | `elements.resourceId` | ID of the affected record |
 | `elements.resourceTable` / `elements.resourcePk` | Affected table and primary key |
+| `elements.fields` | Names of the changed fields, only with `withChangedFields()` |
+
+## Changed Fields
+
+`withChangedFields()` adds the names of the fields each entry logged, without their old or new values:
+
+```php
+$logs = LogRepository::query()
+    ->withModule('estate')
+    ->withAction('edit')
+    ->withChangedFields()
+    ->get();
+```
+
+```php
+['id' => 140695, 'type' => 'Log', 'elements' => ['id' => '140695', 'action' => 'edit', 'module' => 'estate', 'userId' => '29', 'dateTime' => '2026-12-02 10:14:39', 'resourceId' => '5837', 'resourceTable' => null, 'resourcePk' => null, 'fields' => ['status2']]]
+```
+
+One modify can produce several entries: archiving an estate logged `['status']`, `['status2']` and `['modified', 'geaendert_am']` separately. An entry that logged no fields has an empty array. The log cannot be filtered by field name.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Innobrain\OnOfficeAdapter\Repositories;
 
+use Innobrain\OnOfficeAdapter\Query\AddressMatchBuilder;
 use Innobrain\OnOfficeAdapter\Query\EstateBuilder;
 use Innobrain\OnOfficeAdapter\Query\EstateFileBuilder;
 use Innobrain\OnOfficeAdapter\Query\EstateLanguageBuilder;
@@ -43,5 +44,14 @@ class EstateRepository extends BaseRepository
     {
         /** @var EstateLanguageBuilder */
         return $this->createBuilderFromClass(EstateLanguageBuilder::class, $estateId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $estateData
+     */
+    public function matchingAddresses(array $estateData): AddressMatchBuilder
+    {
+        /** @var AddressMatchBuilder */
+        return $this->createBuilderFromClass(AddressMatchBuilder::class, $estateData);
     }
 }

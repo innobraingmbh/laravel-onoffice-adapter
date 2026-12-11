@@ -23,7 +23,7 @@ class FileRepository extends BaseRepository
     public static function fake(OnOfficeResponsePage|OnOfficeResponse|array|null $stubCallables): RootRepository
     {
         return tap(static::getFacadeRoot(), static function (RootRepository $fake) use ($stubCallables) {
-            $fake->fake($stubCallables);
+            static::swap($fake->fake($stubCallables));
         });
     }
 

@@ -13,7 +13,6 @@ use Illuminate\Support\Traits\Conditionable;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeApiCredentials;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeRequest;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeResponse;
-use Innobrain\OnOfficeAdapter\Dtos\OnOfficeResponsePage;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeAction;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceType;
 use Innobrain\OnOfficeAdapter\Exceptions\OnOfficeException;
@@ -24,6 +23,8 @@ use Innobrain\OnOfficeAdapter\Repositories\BaseRepository;
 use Innobrain\OnOfficeAdapter\Services\OnOfficeResponsePath;
 use Innobrain\OnOfficeAdapter\Services\OnOfficeService;
 use JsonException;
+use LogicException;
+use Psr\Http\Message\StreamInterface;
 use Symfony\Component\VarDumper\VarDumper;
 use Throwable;
 
@@ -261,7 +262,6 @@ class Builder implements BuilderInterface
      * is considered the callable, and the rest are parameters to be passed to the callable.
      *
      * @param  callable|array<int, mixed>  $callback
-     * @return $this
      */
     public function after(callable|array $callback): static
     {
@@ -320,6 +320,39 @@ class Builder implements BuilderInterface
         $this->repository->recordRequestResponsePair($request, $response->json());
 
         return $this->runAfterSendingCallbacks($response);
+    }
+
+    /**
+     * Sends the request like requestApi(), but hands back the response body
+     * unread. Errors are not checked, as that would read the body, and a query
+     * with after-sending callbacks, such as checkUserRecordsRight(), throws.
+     * A real request is recorded with an empty response.
+     *
+     * @throws Throwable
+     */
+    public function requestApiStream(OnOfficeRequest $request): StreamInterface
+    {
+        throw_if($this->afterSendingCallbacks !== [], LogicException::class, 'A streamed request cannot run after-sending callbacks such as checkUserRecordsRight().');
+
+        $request = $this->runBeforeSendingCallbacks($request);
+
+        $service = $this->getOnOfficeService();
+
+        $service->ensureRequestIsAllowed($request);
+
+        $response = $this->getStubCallable($request);
+
+        if (is_null($response)) {
+            throw_if($this->preventStrayRequests, StrayRequestException::class, request: $request);
+
+            $this->repository->recordRequestResponsePair($request, []);
+
+            return $service->requestApiStream($request);
+        }
+
+        $this->repository->recordRequestResponsePair($request, $response->json());
+
+        return tap($response->toPsrResponse()->getBody())->rewind();
     }
 
     protected function runBeforeSendingCallbacks(OnOfficeRequest $request): OnOfficeRequest
@@ -456,9 +489,9 @@ class Builder implements BuilderInterface
             return;
         }
 
-        throw_if($offset > 0, new OnOfficeException(
-            'This resource does not support offset pagination; only the first page can be read.'
-        ));
+        throw_if($offset > 0,
+            OnOfficeException::class,
+            'This resource does not support offset pagination; only the first page can be read.');
     }
 
     /**
@@ -518,7 +551,6 @@ class Builder implements BuilderInterface
             $this->responseCache = ($this->stubCallables ?? collect())->shift();
         }
 
-        /** @var ?OnOfficeResponsePage $response */
         $response = $this->responseCache?->shift();
 
         if (is_null($response)) {
@@ -614,7 +646,7 @@ class Builder implements BuilderInterface
 
     public function where(string $column, mixed $operator, mixed $value = null): static
     {
-        if (is_null($value)) {
+        if (func_num_args() === 2) {
             $value = $operator;
             $operator = '=';
         }

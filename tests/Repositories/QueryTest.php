@@ -7,7 +7,6 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeRequest;
@@ -81,12 +80,10 @@ describe('fake responses', function () {
 
         expect($results)->toHaveCount(1);
 
-        Query::assertSent(function (OnOfficeRequest $request) {
-            return $request->actionId === OnOfficeAction::Read
-                && $request->resourceType === OnOfficeResourceType::Estate
-                && data_get($request->parameters, 'data') === ['kaufpreis']
-                && data_get($request->parameters, 'listlimit') === 5;
-        });
+        Query::assertSent(fn (OnOfficeRequest $request) => $request->actionId === OnOfficeAction::Read
+            && $request->resourceType === OnOfficeResourceType::Estate
+            && data_get($request->parameters, 'data') === ['kaufpreis']
+            && data_get($request->parameters, 'listlimit') === 5);
     });
 
     test('a single record can be read in a batch via withId', function () {
@@ -325,21 +322,21 @@ describe('real responses', function () {
             ]),
         ]);
 
-        Carbon::setTestNow('2026-01-01 12:00:00');
+        Illuminate\Support\Facades\Date::setTestNow('2026-01-01 12:00:00');
 
         $batch = Query::batch([
             new OnOfficeRequest(OnOfficeAction::Read, OnOfficeResourceType::Estate),
         ]);
 
-        Carbon::setTestNow('2026-01-01 12:30:00');
+        Illuminate\Support\Facades\Date::setTestNow('2026-01-01 12:30:00');
 
         $batch->once();
 
-        $dispatchedAt = Carbon::parse('2026-01-01 12:30:00')->timestamp;
+        $dispatchedAt = Illuminate\Support\Facades\Date::parse('2026-01-01 12:30:00')->timestamp;
 
         Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'request.actions.0.timestamp') === $dispatchedAt);
 
-        Carbon::setTestNow();
+        Illuminate\Support\Facades\Date::setTestNow();
     });
 
     test('a failed action throws', function () {
