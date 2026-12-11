@@ -24,6 +24,8 @@ use Innobrain\OnOfficeAdapter\Repositories\BaseRepository;
 use Innobrain\OnOfficeAdapter\Services\OnOfficeResponsePath;
 use Innobrain\OnOfficeAdapter\Services\OnOfficeService;
 use JsonException;
+use LogicException;
+use Psr\Http\Message\StreamInterface;
 use Symfony\Component\VarDumper\VarDumper;
 use Throwable;
 
@@ -320,6 +322,39 @@ class Builder implements BuilderInterface
         $this->repository->recordRequestResponsePair($request, $response->json());
 
         return $this->runAfterSendingCallbacks($response);
+    }
+
+    /**
+     * Sends the request like requestApi(), but hands back the response body
+     * unread. Errors are not checked, as that would read the body, and a query
+     * with after-sending callbacks, such as checkUserRecordsRight(), throws.
+     * A real request is recorded with an empty response.
+     *
+     * @throws Throwable
+     */
+    public function requestApiStream(OnOfficeRequest $request): StreamInterface
+    {
+        throw_if($this->afterSendingCallbacks !== [], LogicException::class, 'A streamed request cannot run after-sending callbacks such as checkUserRecordsRight().');
+
+        $request = $this->runBeforeSendingCallbacks($request);
+
+        $service = $this->getOnOfficeService();
+
+        $service->ensureRequestIsAllowed($request);
+
+        $response = $this->getStubCallable($request);
+
+        if (is_null($response)) {
+            throw_if($this->preventStrayRequests, StrayRequestException::class, request: $request);
+
+            $this->repository->recordRequestResponsePair($request, []);
+
+            return $service->requestApiStream($request);
+        }
+
+        $this->repository->recordRequestResponsePair($request, $response->json());
+
+        return tap($response->toPsrResponse()->getBody())->rewind();
     }
 
     protected function runBeforeSendingCallbacks(OnOfficeRequest $request): OnOfficeRequest

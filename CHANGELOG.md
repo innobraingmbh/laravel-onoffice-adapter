@@ -1,6 +1,8 @@
 # Changelog
 
 ## main
+- chore!: the package requires PHP 8.3 and Laravel 12 or 13. Applications on PHP 8.2 or Laravel 11 stay on the last release that supported them
+- feat: `EstateRepository::files($estateId)->stream($fileId)` reads one file without holding it in memory: the returned `OnOfficeFileStream` has the file's `elements` (everything onOffice sends before the content) as soon as they arrive, and `chunks()` yields the decoded content while it is downloaded. A 26 MB file read from the live API peaked at 6 MB of memory. A missing file throws like `find()`, and a query with after-sending callbacks such as `checkUserRecordsRight()` throws, as they would read the whole response
 - fix: `where($column, $operator, null)` keeps its operator. A `null` value made the builder read the call as the two-argument form, so `where('Name', '!=', null)` filtered for `Name = '!='`
 - feat: `EstateRepository::matchingAddresses($estateData)` finds the addresses whose search criteria match the data of an estate, as the tenant and buyer finder (Immomatching) does (action `get`, resource type `qualifiedsuitors`), e.g. `EstateRepository::matchingAddresses(['vermarktungsart' => 'kauf', 'plz' => '52074'])->get()`. Each record holds the address id, the `percentage` of its best matching search criteria, the id of that `searchcriteria` and the `deviated` fields. The endpoint ignores limits and offsets, so the addresses are read with a single request
 - docs: the parameters onOffice added to appointments in 2026 (`mailMessageId`, `recipients`, `confirmedOnly`, `writeProtection`, `useSpecificErrorCodes`, and the sender of `sendConfirmation()`), and selecting and filtering `normalizedPhoneNumbers` on addresses

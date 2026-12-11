@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Innobrain\OnOfficeAdapter\Query;
 
 use Illuminate\Support\Collection;
+use Innobrain\OnOfficeAdapter\Dtos\OnOfficeFileStream;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeRequest;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeAction;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeError;
@@ -79,6 +80,24 @@ abstract class FileBuilder extends Builder
             isResponseError: true); // @phpstan-ignore argument.type
 
         return $result;
+    }
+
+    /**
+     * Reads one file like find(), but leaves its content on the wire: the
+     * elements onOffice sends before the content are decoded right away, the
+     * content chunk by chunk while it is read, so a large file never sits in
+     * memory whole. A query with after-sending callbacks, such as
+     * checkUserRecordsRight(), throws.
+     *
+     * @throws Throwable<OnOfficeException>
+     */
+    public function stream(int $id): OnOfficeFileStream
+    {
+        $request = $this->buildReadRequest([
+            OnOfficeService::FILEID => $id,
+        ]);
+
+        return OnOfficeFileStream::read($this->requestApiStream($request), $this->getOnOfficeService());
     }
 
     /**
