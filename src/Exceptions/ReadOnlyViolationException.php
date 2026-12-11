@@ -16,10 +16,10 @@ class ReadOnlyViolationException extends OnOfficeException
         int $code = 0,
         ?Throwable $previous = null,
     ) {
-        parent::__construct($message === '' ? self::describe($request) : $message, $code, $previous);
+        parent::__construct($message === '' ? $this->describe($request) : $message, $code, $previous);
     }
 
-    private static function describe(OnOfficeRequest $request): string
+    private function describe(OnOfficeRequest $request): string
     {
         $resourceType = $request->resourceType instanceof OnOfficeResourceType
             ? $request->resourceType->value

@@ -13,7 +13,6 @@ use Illuminate\Support\Traits\Conditionable;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeApiCredentials;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeRequest;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeResponse;
-use Innobrain\OnOfficeAdapter\Dtos\OnOfficeResponsePage;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeAction;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceType;
 use Innobrain\OnOfficeAdapter\Exceptions\OnOfficeException;
@@ -263,7 +262,6 @@ class Builder implements BuilderInterface
      * is considered the callable, and the rest are parameters to be passed to the callable.
      *
      * @param  callable|array<int, mixed>  $callback
-     * @return $this
      */
     public function after(callable|array $callback): static
     {
@@ -491,9 +489,9 @@ class Builder implements BuilderInterface
             return;
         }
 
-        throw_if($offset > 0, new OnOfficeException(
-            'This resource does not support offset pagination; only the first page can be read.'
-        ));
+        throw_if($offset > 0,
+            OnOfficeException::class,
+            'This resource does not support offset pagination; only the first page can be read.');
     }
 
     /**
@@ -553,7 +551,6 @@ class Builder implements BuilderInterface
             $this->responseCache = ($this->stubCallables ?? collect())->shift();
         }
 
-        /** @var ?OnOfficeResponsePage $response */
         $response = $this->responseCache?->shift();
 
         if (is_null($response)) {

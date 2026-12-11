@@ -80,9 +80,7 @@ class OnOfficeService
      */
     public function ensureRequestIsAllowed(OnOfficeRequest $request): void
     {
-        if ($this->isReadOnly() && $request->actionId->mutates()) {
-            throw new ReadOnlyViolationException($request);
-        }
+        throw_if($this->isReadOnly() && $request->actionId->mutates(), ReadOnlyViolationException::class, $request);
     }
 
     /**

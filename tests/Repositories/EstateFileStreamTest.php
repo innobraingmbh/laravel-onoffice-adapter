@@ -152,6 +152,14 @@ it('refuses a response that sends the content before the elements', function () 
     OnOfficeFileStream::read($body, resolve(OnOfficeService::class));
 })->throws(OnOfficeException::class, 'onOffice sent the file content before its elements.');
 
+it('keeps the code of a JSON error out of the onOffice error code when the elements are not valid JSON', function () {
+    $body = Utils::streamFor('{"response":{"results":[{"data":{"records":[{"id":1,"elements":{"type": nope,"content":"QUJD"}}]}}]}}');
+
+    expect(fn () => OnOfficeFileStream::read($body, resolve(OnOfficeService::class)))
+        ->toThrow(fn (OnOfficeException $e) => expect($e->getMessage())->toBe('The elements before the file content are not valid JSON.')
+            ->and($e->getCode())->toBe(0));
+});
+
 it('refuses content that is not base64', function () {
     $elements = [...storedFileElements(''), 'content' => 'not base64!'];
 

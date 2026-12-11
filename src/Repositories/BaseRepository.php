@@ -54,9 +54,7 @@ class BaseRepository
     {
         $this->record();
 
-        if (is_null($responses)) {
-            $responses = $this->response();
-        }
+        $responses ??= $this->response();
 
         if (is_array($responses)) {
             foreach ($responses as $fake) {
