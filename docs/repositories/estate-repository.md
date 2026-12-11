@@ -150,11 +150,7 @@ $file = EstateRepository::files(100)
     ->parameters(['showispublishedonhomepage' => true])
     ->stream(12);
 
-return response()->stream(function () use ($file) {
-    foreach ($file->chunks() as $chunk) {
-        echo $chunk;
-    }
-}, 200, ['Content-Type' => 'application/pdf']);
+return response()->stream($file->chunks(...), 200, ['Content-Type' => 'application/pdf']);
 ```
 
 A missing file throws `OnOfficeException` with `File_Not_Found`, as `find()` does. The content can be read once, and an error in it (cut off or not base64) throws while `chunks()` is read. A query with after-sending callbacks, such as `checkUserRecordsRight()`, throws a `LogicException`, because they would read the whole response.
