@@ -24,9 +24,9 @@ use Psr\Http\Message\StreamInterface;
  */
 final class OnOfficeFileStream
 {
-    private const int READ_SIZE = 65_536;
+    private const READ_SIZE = 65_536;
 
-    private const int MAX_HEAD_SIZE = 1_048_576;
+    private const MAX_HEAD_SIZE = 1_048_576;
 
     private bool $contentRead = false;
 
@@ -87,6 +87,10 @@ final class OnOfficeFileStream
         $base64 = $this->contentStart;
 
         while (true) {
+            if (str_ends_with($base64, '\\')) {
+                $base64 .= $this->body->read(1);
+            }
+
             $end = strpos($base64, '"');
             $isLast = $end !== false;
 
@@ -95,8 +99,6 @@ final class OnOfficeFileStream
             }
 
             $base64 = str_replace('\/', '/', $base64);
-            $carry = ! $isLast && str_ends_with($base64, '\\') ? '\\' : '';
-            $base64 = substr($base64, 0, strlen($base64) - strlen($carry));
 
             throw_if(str_contains($base64, '\\'), OnOfficeException::class, 'The file content holds an escape sequence other than \/.');
 
@@ -117,7 +119,7 @@ final class OnOfficeFileStream
 
             throw_if($this->body->eof(), OnOfficeException::class, 'The file content ended before its closing quote.');
 
-            $base64 = substr($base64, $decodable).$carry.$this->body->read(self::READ_SIZE);
+            $base64 = substr($base64, $decodable).$this->body->read(self::READ_SIZE);
         }
     }
 

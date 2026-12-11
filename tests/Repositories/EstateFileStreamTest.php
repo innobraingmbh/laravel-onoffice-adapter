@@ -18,21 +18,9 @@ use Innobrain\OnOfficeAdapter\Services\OnOfficeService;
  */
 function singleFileResponse(array $elements): string
 {
-    return json_encode([
-        'status' => ['code' => 200, 'errorcode' => 0, 'message' => 'OK'],
-        'response' => ['results' => [[
-            'actionid' => 'urn:onoffice-de-ns:smart:2.5:smartml:action:get',
-            'resourceid' => 'estate',
-            'resourcetype' => 'file',
-            'cacheable' => true,
-            'identifier' => '',
-            'data' => [
-                'meta' => ['cntabsolute' => null],
-                'records' => [['id' => 10205, 'type' => 'file', 'elements' => $elements]],
-            ],
-            'status' => ['errorcode' => 0, 'message' => 'OK'],
-        ]]],
-    ], JSON_THROW_ON_ERROR);
+    return json_encode(EstateRepository::page(recordFactories: [
+        FileFactory::make()->id(10205)->data($elements),
+    ])->toResponse(), JSON_THROW_ON_ERROR);
 }
 
 /**
