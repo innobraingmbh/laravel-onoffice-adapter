@@ -143,6 +143,18 @@ EstateRepository::files(100)
 
 Uploading, modifying and deleting a file each update the estate's `geaendert_am`.
 
+`stream()` reads one file without holding it in memory. Its `elements` hold everything onOffice sends before the content (`type`, `filename`, `originalname`, `fileSize`, `ispublishedonhomepage`, …), and `chunks()` yields the decoded content while it is downloaded, so a response can start before the file has arrived:
+
+```php
+$file = EstateRepository::files(100)
+    ->parameters(['showispublishedonhomepage' => true])
+    ->stream(12);
+
+return response()->stream($file->chunks(...), 200, ['Content-Type' => 'application/pdf']);
+```
+
+A missing file throws `OnOfficeException` with `File_Not_Found`, as `find()` does. The content can be read once, and an error in it (cut off or not base64) throws while `chunks()` is read. A query with after-sending callbacks, such as `checkUserRecordsRight()`, throws a `LogicException`, because they would read the whole response.
+
 ## Estate Pictures
 
 ```php
