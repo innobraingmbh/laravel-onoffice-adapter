@@ -42,4 +42,5 @@ enum OnOfficeResourceType: string
     case AppointmentAffirmation = 'appointmentAffirmation';
     case CalendarResources = 'calendarResources';
     case Task = 'task';
+    case QualifiedSuitors = 'qualifiedsuitors';
 }

@@ -213,8 +213,22 @@ describe('fake responses', function () {
             && $request->resourceType === OnOfficeResourceType::File
             && $request->resourceId === 'appointment'
             && $request->parameters['appointmentid'] === 42
+            && $request->parameters['listlimit'] === 100
         );
     });
+
+    test('files are read in pages of 100 at most', function (int $pageSize, int $listLimit) {
+        AppointmentRepository::fake(AppointmentRepository::response([
+            AppointmentRepository::page(),
+        ]));
+
+        AppointmentRepository::files(42)->pageSize($pageSize)->get();
+
+        AppointmentRepository::assertSent(fn (OnOfficeRequest $request) => $request->parameters['listlimit'] === $listLimit);
+    })->with([
+        'a larger page size' => [500, 100],
+        'a smaller page size' => [20, 20],
+    ]);
 });
 
 describe('real responses', function () {

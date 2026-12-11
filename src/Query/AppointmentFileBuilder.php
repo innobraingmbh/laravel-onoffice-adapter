@@ -20,10 +20,20 @@ class AppointmentFileBuilder extends Builder
     use NonOrderable;
     use NonSelectable;
 
+    public int $pageSize = 100;
+
     public function __construct(
         public int $appointmentId,
     ) {
         parent::__construct();
+    }
+
+    /**
+     * Be aware that onOffice accepts a page size of at most 100 for the files of an appointment.
+     */
+    public function pageSize(int $value): static
+    {
+        return parent::pageSize(min(100, $value));
     }
 
     /**

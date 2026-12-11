@@ -138,6 +138,35 @@ The response contains only the new appointment's ID.
 | `transitTimePre` | STRING | Transit time before (e.g. `00:30:00`) |
 | `transitTimePost` | STRING | Transit time after |
 
+### Create Parameters
+
+These go next to `data`, like `subscribers` and `location`:
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `mailMessageId` | STRING | Message ID of an email. Its attachments are linked to the appointment and show on its Files tab |
+| `recipients` | STRING | Who gets the reminder: `all`, `users` or `addresses` |
+| `confirmedOnly` | BOOL | Remind only the participants who confirmed |
+| `writeProtection` | BOOL | `true` removes every write permission except the API user's. Read and delete permissions stay |
+| `useSpecificErrorCodes` | BOOL | A specific error code per validation problem instead of the generic 305 |
+
+`recipients` and `confirmedOnly` only take effect when the same request sets `erinnerung`.
+
+```php
+$appointment = AppointmentRepository::query()->create([
+    'data' => [
+        'description' => 'Property Viewing',
+        'start_dt' => '2025-06-15 14:00:00',
+        'end_dt' => '2025-06-15 15:00:00',
+        'erinnerung' => '30 minutes',
+    ],
+    'relatedAddressIds' => [1935],
+    'recipients' => 'addresses',
+    'confirmedOnly' => true,
+    'writeProtection' => true,
+]);
+```
+
 ### Location Options
 
 ```php
@@ -167,6 +196,16 @@ AppointmentRepository::query()
     ->modify(42);
 ```
 
+`recipients`, `confirmedOnly` and `writeProtection` go through `parameter()` as well. On modify, `writeProtection` `false` removes the appointment's own permissions, so it inherits the general user and group permissions again:
+
+```php
+AppointmentRepository::query()
+    ->addModify('erinnerung', '1 hours')
+    ->parameter('recipients', 'users')
+    ->parameter('writeProtection', false)
+    ->modify(42);
+```
+
 ::: warning
 `relatedAddressIds` on modify is additive. Existing links are kept. To replace them, also pass `->parameter('replaceAddressIds', true)`. To unlink the estate, pass `->parameter('relatedEstateId', 0)`.
 :::
@@ -192,6 +231,8 @@ AppointmentRepository::query()
 ```php
 $files = AppointmentRepository::files(42)->get();
 ```
+
+onOffice accepts a page size of at most 100 for the files of an appointment, so `pageSize()` is capped at 100 here.
 
 ## Appointment Conflicts
 
@@ -238,6 +279,18 @@ $result = AppointmentRepository::query()->sendConfirmation(
     useDefaultMailAccount: false,
 );
 ```
+
+The sender is set through `parameter()`:
+
+```php
+$result = AppointmentRepository::query()
+    ->parameter('emailidentity', 't.test@onoffice.com')
+    ->parameter('displayName', 'Max Mustermann')
+    ->parameter('useAppointmentCreatorsSignature', true)
+    ->sendConfirmation(42);
+```
+
+`emailidentity` takes an email identity linked to the API user.
 
 The call always returns success, even when the appointment has no linked contact, the contact has no email address, or the appointment does not exist. No delivery status is available.
 

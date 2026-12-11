@@ -17,6 +17,7 @@ use Innobrain\OnOfficeAdapter\Enums\OnOfficeError;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceType;
 use Innobrain\OnOfficeAdapter\Exceptions\OnOfficeException;
 use Innobrain\OnOfficeAdapter\Exceptions\ReadOnlyViolationException;
+use Psr\Http\Message\StreamInterface;
 use Throwable;
 
 class OnOfficeService
@@ -37,7 +38,7 @@ class OnOfficeService
      *
      * Read more: https://apidoc.onoffice.de/onoffice-api-request/aufbau/
      */
-    public const MAX_PAGE_SIZE = 500;
+    public const int MAX_PAGE_SIZE = 500;
 
     protected bool $readOnly = false;
 
@@ -89,9 +90,7 @@ class OnOfficeService
      */
     public function ensureRequestIsAllowed(OnOfficeRequest $request): void
     {
-        if ($this->isReadOnly() && $request->actionId->mutates()) {
-            throw new ReadOnlyViolationException($request);
-        }
+        throw_if($this->isReadOnly() && $request->actionId->mutates(), ReadOnlyViolationException::class, $request);
     }
 
     /**
@@ -215,6 +214,24 @@ class OnOfficeService
     }
 
     /**
+     * Makes a request to the onOffice API whose response body is read as it
+     * arrives instead of being downloaded whole first. Connection errors are
+     * retried; the body is not checked for errors, since that would read it.
+     *
+     * @throws Throwable
+     */
+    public function requestApiStream(OnOfficeRequest $request): StreamInterface
+    {
+        $this->ensureRequestIsAllowed($request);
+
+        return $this->post(
+            fn (): array => $this->requestBody([$request]),
+            static function (): void {},
+            stream: true,
+        )->toPsrResponse()->getBody();
+    }
+
+    /**
      * Makes a single request with multiple actions to the onOffice API.
      * All actions are sent in one HTTP call and the API returns
      * one result per action, in the same order.
@@ -267,7 +284,7 @@ class OnOfficeService
      * @throws OnOfficeException
      * @throws Throwable
      */
-    private function post(callable $body, callable $throwIfFailed): Response
+    private function post(callable $body, callable $throwIfFailed, bool $stream = false): Response
     {
         $retryOnlyOnConnectionError = static fn ($exception): bool => $exception instanceof ConnectionException;
 
@@ -276,8 +293,10 @@ class OnOfficeService
         }
 
         $response = null;
-        retry($this->getRetryCount(), function () use ($body, $throwIfFailed, &$response) {
-            $response = $this->pendingRequest()->post(config('onoffice.base_url'), $body());
+        retry($this->getRetryCount(), function () use ($body, $throwIfFailed, $stream, &$response) {
+            $response = $this->pendingRequest()
+                ->withOptions(['stream' => $stream])
+                ->post(config('onoffice.base_url'), $body());
 
             $throwIfFailed($response);
         }, $this->getRetryDelay(), $retryOnlyOnConnectionError);

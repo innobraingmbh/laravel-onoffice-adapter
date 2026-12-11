@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeRequest;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeResponse;
@@ -11,9 +12,29 @@ use Innobrain\OnOfficeAdapter\Enums\OnOfficeAction;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeError;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceType;
 use Innobrain\OnOfficeAdapter\Exceptions\OnOfficeException;
+use Innobrain\OnOfficeAdapter\Exceptions\StrayRequestException;
+use Innobrain\OnOfficeAdapter\Facades\ActionRepository;
+use Innobrain\OnOfficeAdapter\Facades\ActivityRepository;
+use Innobrain\OnOfficeAdapter\Facades\AddressRepository;
+use Innobrain\OnOfficeAdapter\Facades\AppointmentRepository;
 use Innobrain\OnOfficeAdapter\Facades\BaseRepository as BaseRepositoryFacade;
+use Innobrain\OnOfficeAdapter\Facades\EstateRepository;
+use Innobrain\OnOfficeAdapter\Facades\FieldRepository;
+use Innobrain\OnOfficeAdapter\Facades\FileRepository;
+use Innobrain\OnOfficeAdapter\Facades\FilterRepository;
+use Innobrain\OnOfficeAdapter\Facades\LastSeenRepository;
+use Innobrain\OnOfficeAdapter\Facades\LinkRepository;
+use Innobrain\OnOfficeAdapter\Facades\LogRepository;
+use Innobrain\OnOfficeAdapter\Facades\MacroRepository;
+use Innobrain\OnOfficeAdapter\Facades\MarketplaceRepository;
+use Innobrain\OnOfficeAdapter\Facades\Query;
+use Innobrain\OnOfficeAdapter\Facades\RelationRepository;
+use Innobrain\OnOfficeAdapter\Facades\SearchCriteriaRepository;
+use Innobrain\OnOfficeAdapter\Facades\SettingRepository;
+use Innobrain\OnOfficeAdapter\Facades\TaskRepository;
 use Innobrain\OnOfficeAdapter\Facades\Testing\RecordFactories\BaseFactory;
 use Innobrain\OnOfficeAdapter\Facades\Testing\RecordFactories\EstateFactory;
+use Innobrain\OnOfficeAdapter\Facades\UserRepository;
 use Innobrain\OnOfficeAdapter\Repositories\BaseRepository;
 use Innobrain\OnOfficeAdapter\Services\OnOfficeService;
 use Mockery\MockInterface;
@@ -22,6 +43,15 @@ use Symfony\Component\VarDumper\VarDumper;
 use function Pest\Laravel\mock;
 
 describe('stray requests', function () {
+    it('keeps preventing stray requests after the resolved facades were cleared', function () {
+        Http::preventStrayRequests();
+        EstateRepository::preventStrayRequests();
+
+        Facade::clearResolvedInstances();
+
+        EstateRepository::query()->get();
+    })->throws(StrayRequestException::class);
+
     it('will set the preventStrayRequests property when calling preventStrayRequests default', function () {
         $builder = new BaseRepository;
 
@@ -153,6 +183,45 @@ describe('record', function () {
 });
 
 describe('fake', function () {
+    it('keeps serving the fake after the resolved facades were cleared', function () {
+        Http::preventStrayRequests();
+        EstateRepository::fake(EstateRepository::page(recordFactories: [EstateFactory::make()->id(7)]));
+
+        Facade::clearResolvedInstances();
+
+        expect(EstateRepository::query()->get()->first()['id'])->toBe(7);
+        EstateRepository::assertSentCount(1);
+    });
+
+    it('puts the fake into the container', function (string $facade) {
+        $fake = $facade::fake(null);
+
+        Facade::clearResolvedInstances();
+
+        expect($facade::getFacadeRoot())->toBe($fake);
+    })->with([
+        ActionRepository::class,
+        ActivityRepository::class,
+        AddressRepository::class,
+        AppointmentRepository::class,
+        BaseRepositoryFacade::class,
+        EstateRepository::class,
+        FieldRepository::class,
+        FileRepository::class,
+        FilterRepository::class,
+        LastSeenRepository::class,
+        LinkRepository::class,
+        LogRepository::class,
+        MacroRepository::class,
+        MarketplaceRepository::class,
+        Query::class,
+        RelationRepository::class,
+        SearchCriteriaRepository::class,
+        SettingRepository::class,
+        TaskRepository::class,
+        UserRepository::class,
+    ]);
+
     it('will add the response to the stubCallables property', function () {
         $builder = new BaseRepository;
 

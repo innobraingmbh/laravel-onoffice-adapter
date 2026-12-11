@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeRequest;
@@ -21,7 +20,7 @@ it('signs the exact timestamp it reports, even when the clock ticks over a secon
     $onOfficeService = resolve(OnOfficeService::class);
     $request = new OnOfficeRequest(OnOfficeAction::Read, OnOfficeResourceType::Estate);
 
-    $now = Carbon::create(2026, 7, 2, 23, 59, 59);
+    $now = Illuminate\Support\Facades\Date::create(2026, 7, 2, 23, 59, 59);
     travelTo($now);
 
     $action = $request->toActionArray($onOfficeService);
@@ -30,7 +29,7 @@ it('signs the exact timestamp it reports, even when the clock ticks over a secon
     $hmacIfClockWereReadAgain = $onOfficeService->getHmac(
         OnOfficeAction::Read,
         OnOfficeResourceType::Estate,
-        Carbon::now()->getTimestamp(),
+        Illuminate\Support\Facades\Date::now()->getTimestamp(),
     );
 
     expect($action['timestamp'])->toBe($now->getTimestamp())
