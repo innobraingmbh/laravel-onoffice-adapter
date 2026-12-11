@@ -24,9 +24,9 @@ use Psr\Http\Message\StreamInterface;
  */
 final class OnOfficeFileStream
 {
-    private const READ_SIZE = 65_536;
+    private const int READ_SIZE = 65_536;
 
-    private const MAX_HEAD_SIZE = 1_048_576;
+    private const int MAX_HEAD_SIZE = 1_048_576;
 
     private bool $contentRead = false;
 
