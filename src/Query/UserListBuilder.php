@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace Innobrain\OnOfficeAdapter\Query;
 
-use Illuminate\Support\Collection;
 use Innobrain\OnOfficeAdapter\Dtos\OnOfficeRequest;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeAction;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceType;
-use Innobrain\OnOfficeAdapter\Exceptions\OnOfficeException;
 use Innobrain\OnOfficeAdapter\Query\Concerns\NonFilterable;
 use Innobrain\OnOfficeAdapter\Query\Concerns\NonOrderable;
 use Innobrain\OnOfficeAdapter\Query\Concerns\NonSelectable;
-use Innobrain\OnOfficeAdapter\Services\OnOfficeResponsePath;
+use Innobrain\OnOfficeAdapter\Query\Concerns\ReadsInSingleRequest;
 use Override;
-use Throwable;
 
 /**
  * The endpoint reports no absolute count, so the list is read with a single
@@ -25,6 +22,7 @@ class UserListBuilder extends Builder
     use NonFilterable;
     use NonOrderable;
     use NonSelectable;
+    use ReadsInSingleRequest;
 
     /**
      * @var array<string, string|int>
@@ -52,26 +50,6 @@ class UserListBuilder extends Builder
         ];
 
         return $this;
-    }
-
-    /**
-     * @throws OnOfficeException
-     */
-    public function get(): Collection
-    {
-        /** @var array<int, array<string, mixed>> $records */
-        $records = $this->requestApi($this->toRequest())
-            ->json(OnOfficeResponsePath::RECORDS, []);
-
-        return collect($records);
-    }
-
-    /**
-     * @throws Throwable<OnOfficeException>
-     */
-    public function first(): ?array
-    {
-        return $this->requestFirstRecord($this->toRequest());
     }
 
     /**
