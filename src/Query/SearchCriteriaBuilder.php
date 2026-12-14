@@ -33,17 +33,7 @@ class SearchCriteriaBuilder extends Builder
      */
     public function find(int|array $id): ?array
     {
-        $request = new OnOfficeRequest(
-            OnOfficeAction::Get,
-            OnOfficeResourceType::GetSearchCriteria,
-            parameters: [
-                OnOfficeService::MODE => $this->mode,
-                OnOfficeService::IDS => Arr::wrap($id),
-                ...$this->customParameters,
-            ],
-        );
-
-        return $this->requestApi($request)
+        return $this->requestApi($this->idsRequest(Arr::wrap($id)))
             ->json(OnOfficeResponsePath::FIRST_RECORD, []);
     }
 
@@ -59,20 +49,67 @@ class SearchCriteriaBuilder extends Builder
             return $this->getFiltered();
         }
 
-        $request = new OnOfficeRequest(
+        /** @var array<int, array<string, mixed>> $records */
+        $records = $this->requestApi($this->idsRequest($this->recordIds))->json(OnOfficeResponsePath::RECORDS, []);
+
+        return collect($records);
+    }
+
+    /**
+     * Build the read request this builder would send, without sending it.
+     * Useful for sending multiple requests in one batch. Since a batched
+     * request is never paginated, the filter mode bakes the limit and offset
+     * into the request and returns that one page only (max 500 records). For
+     * the whole list use get() instead.
+     *
+     * @throws Throwable<OnOfficeException>
+     */
+    #[Override]
+    public function toRequest(): OnOfficeRequest
+    {
+        if ($this->mode !== 'filter') {
+            return $this->idsRequest($this->recordIds);
+        }
+
+        $request = $this->filterRequest();
+        $this->applyListWindow($request, $this->limit > 0 ? $this->limit : $this->pageSize, $this->offset);
+
+        return $request;
+    }
+
+    /**
+     * @param  array<int, int>  $ids
+     */
+    private function idsRequest(array $ids): OnOfficeRequest
+    {
+        return new OnOfficeRequest(
             OnOfficeAction::Get,
             OnOfficeResourceType::GetSearchCriteria,
             parameters: [
                 OnOfficeService::MODE => $this->mode,
-                OnOfficeService::IDS => $this->recordIds,
+                OnOfficeService::IDS => $ids,
                 ...$this->customParameters,
             ],
         );
+    }
 
-        /** @var array<int, array<string, mixed>> $records */
-        $records = $this->requestApi($request)->json(OnOfficeResponsePath::RECORDS, []);
+    /**
+     * @throws Throwable<OnOfficeException>
+     */
+    private function filterRequest(): OnOfficeRequest
+    {
+        throw_if($this->orderBy === [], OnOfficeQueryException::class, 'The filter mode requires a sort order, e.g. orderBy(\'creationdate\').');
 
-        return collect($records);
+        return new OnOfficeRequest(
+            OnOfficeAction::Get,
+            OnOfficeResourceType::GetSearchCriteria,
+            parameters: [
+                OnOfficeService::MODE => 'filter',
+                OnOfficeService::FILTER => $this->getFilters(),
+                ...$this->getSplitSortParameters(),
+                ...$this->customParameters,
+            ],
+        );
     }
 
     /**
@@ -98,24 +135,13 @@ class SearchCriteriaBuilder extends Builder
      */
     private function getFiltered(): Collection
     {
-        throw_if($this->orderBy === [], OnOfficeQueryException::class, 'The filter mode requires a sort order, e.g. orderBy(\'creationdate\').');
+        $request = $this->filterRequest();
 
         $records = collect();
 
         if ($this->limit === 0) {
             return $records;
         }
-
-        $request = new OnOfficeRequest(
-            OnOfficeAction::Get,
-            OnOfficeResourceType::GetSearchCriteria,
-            parameters: [
-                OnOfficeService::MODE => 'filter',
-                OnOfficeService::FILTER => $this->getFilters(),
-                ...$this->getSplitSortParameters(),
-                ...$this->customParameters,
-            ],
-        );
 
         $offset = $this->offset;
 

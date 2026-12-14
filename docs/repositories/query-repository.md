@@ -51,7 +51,7 @@ Query::batch()
     ->once();
 ```
 
-Builders are converted to their read request via `toRequest()`, which is available on the Estate, Estate Language, Address, Appointment, Task, Activity, User, Last Seen, Relation, and Link builders.
+Builders are converted to their read request via `toRequest()`, which is available on the Estate, Estate Language, Address, Appointment, Task, Activity, User, Last Seen, Relation, Link, and Search Criteria builders.
 
 A builder's `withCredentials()` applies to the whole batch, since all actions are sent in one API call. Builders with different credentials in the same batch throw an `OnOfficeException`. Send them as separate batches.
 
@@ -87,7 +87,7 @@ EstateRepository::query()->find(5);                 // sends now, returns the re
 EstateRepository::query()->withId(5);               // sends later, inside Query::batch()
 ```
 
-`withId()` is available on the paginating builders (Estate, Address, Appointment, Task, Activity, User, Last Seen). Relation and Link builders support `toRequest()` but not `withId()`.
+`withId()` is available on the paginating builders (Estate, Address, Appointment, Task, Activity, User, Last Seen). Relation, Link and Search Criteria builders support `toRequest()` but not `withId()`.
 
 ## Identifying Results
 
