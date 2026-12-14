@@ -1,6 +1,7 @@
 # Changelog
 
 ## main
+- feat: `SearchCriteriaBuilder::toRequest()` builds the read request without sending it, so search criteria can be read inside `Query::batch()`, e.g. `Query::batch([SearchCriteriaRepository::query()->mode('searchcriteria')->recordIds([7, 8]), ...])->once()`. In the filter mode the limit and offset are part of the request and only that one page comes back
 - chore!: the package requires PHP 8.3 and Laravel 12 or 13. Applications on PHP 8.2 or Laravel 11 stay on the last release that supported them
 - feat: `EstateRepository::files($estateId)->stream($fileId)` reads one file without holding it in memory: the returned `OnOfficeFileStream` has the file's `elements` (everything onOffice sends before the content) as soon as they arrive, and `chunks()` yields the decoded content while it is downloaded. A 26 MB file read from the live API peaked at 6 MB of memory. A missing file throws like `find()`, and a query with after-sending callbacks such as `checkUserRecordsRight()` throws, as they would read the whole response
 - fix: `where($column, $operator, null)` keeps its operator. A `null` value made the builder read the call as the two-argument form, so `where('Name', '!=', null)` filtered for `Name = '!='`

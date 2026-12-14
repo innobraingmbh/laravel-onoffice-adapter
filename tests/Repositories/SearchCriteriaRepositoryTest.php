@@ -8,6 +8,7 @@ use Innobrain\OnOfficeAdapter\Enums\OnOfficeAction;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceId;
 use Innobrain\OnOfficeAdapter\Enums\OnOfficeResourceType;
 use Innobrain\OnOfficeAdapter\Exceptions\OnOfficeQueryException;
+use Innobrain\OnOfficeAdapter\Facades\Query;
 use Innobrain\OnOfficeAdapter\Facades\SearchCriteriaRepository;
 use Innobrain\OnOfficeAdapter\Facades\Testing\RecordFactories\SearchCriteriaFactory;
 use Innobrain\OnOfficeAdapter\Services\OnOfficeService;
@@ -306,6 +307,70 @@ describe('fake responses', function () {
     test('matching cannot find a search criteria by id', function () {
         SearchCriteriaRepository::matching()->find(25);
     })->throws(OnOfficeQueryException::class);
+});
+
+describe('toRequest', function () {
+    test('builds the request for the given ids without sending it', function () {
+        $request = SearchCriteriaRepository::query()
+            ->mode('searchcriteria')
+            ->recordIds([7, 8])
+            ->toRequest();
+
+        expect($request->actionId)->toBe(OnOfficeAction::Get)
+            ->and($request->resourceType)->toBe(OnOfficeResourceType::GetSearchCriteria)
+            ->and($request->parameters)->toBe([
+                OnOfficeService::MODE => 'searchcriteria',
+                OnOfficeService::IDS => [7, 8],
+            ]);
+    });
+
+    test('bakes the limit and offset of the filter mode into the request', function () {
+        $request = SearchCriteriaRepository::query()
+            ->mode('filter')
+            ->where('advisor', 12)
+            ->orderByDesc('editdate')
+            ->offset(20)
+            ->limit(10)
+            ->toRequest();
+
+        expect($request->parameters)->toBe([
+            OnOfficeService::MODE => 'filter',
+            OnOfficeService::FILTER => [
+                'advisor' => [['op' => '=', 'val' => 12]],
+            ],
+            OnOfficeService::SORTBY => 'editdate',
+            OnOfficeService::SORTORDER => 'DESC',
+            OnOfficeService::LISTLIMIT => 10,
+            OnOfficeService::LISTOFFSET => 20,
+        ]);
+    });
+
+    test('the filter mode requires a sort order', function () {
+        SearchCriteriaRepository::query()->mode('filter')->toRequest();
+    })->throws(OnOfficeQueryException::class, 'The filter mode requires a sort order');
+
+    test('search criteria builders can be batched', function () {
+        Query::fake(Query::response([
+            Query::page(resourceType: OnOfficeResourceType::GetSearchCriteria, recordFactories: [
+                SearchCriteriaFactory::make()->id(7),
+            ]),
+            Query::page(resourceType: OnOfficeResourceType::GetSearchCriteria, recordFactories: [
+                SearchCriteriaFactory::make()->id(47),
+                SearchCriteriaFactory::make()->id(48),
+            ]),
+        ]));
+
+        $results = Query::batch([
+            SearchCriteriaRepository::query()->mode('searchcriteria')->recordIds([7]),
+            SearchCriteriaRepository::query()->recordIds([691]),
+        ])->once();
+
+        expect($results)->toHaveCount(2)
+            ->and(data_get($results[0], 'data.records.*.id'))->toBe([7])
+            ->and(data_get($results[1], 'data.records.*.id'))->toBe([47, 48]);
+
+        Query::assertSentCount(2);
+    });
 });
 
 describe('real responses', function () {
