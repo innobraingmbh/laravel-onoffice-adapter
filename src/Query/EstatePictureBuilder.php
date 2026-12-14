@@ -56,22 +56,7 @@ class EstatePictureBuilder extends Builder
      */
     public function get(): Collection
     {
-        if ($this->categories === []) {
-            $this->categories = self::DEFAULT_CATEGORIES;
-        }
-
-        $request = new OnOfficeRequest(
-            OnOfficeAction::Get,
-            OnOfficeResourceType::EstatePictures,
-            OnOfficeResourceId::None,
-            parameters: [
-                OnOfficeService::ESTATEIDS => $this->estateIds,
-                'categories' => $this->categories,
-                ...$this->customParameters,
-            ],
-        );
-
-        return $this->requestAll($request);
+        return $this->requestAll($this->buildReadRequest());
     }
 
     /**
@@ -79,11 +64,19 @@ class EstatePictureBuilder extends Builder
      */
     public function each(callable $callback): void
     {
+        $this->requestAllChunked($this->buildReadRequest(), $callback);
+    }
+
+    /**
+     * Build the picture read request shared by get() and each().
+     */
+    protected function buildReadRequest(): OnOfficeRequest
+    {
         if ($this->categories === []) {
             $this->categories = self::DEFAULT_CATEGORIES;
         }
 
-        $request = new OnOfficeRequest(
+        return new OnOfficeRequest(
             OnOfficeAction::Get,
             OnOfficeResourceType::EstatePictures,
             OnOfficeResourceId::None,
@@ -93,8 +86,6 @@ class EstatePictureBuilder extends Builder
                 ...$this->customParameters,
             ],
         );
-
-        $this->requestAllChunked($request, $callback);
     }
 
     /**
